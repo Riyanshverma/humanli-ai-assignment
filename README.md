@@ -16,11 +16,11 @@ A support ticket system where users report issues and admins manage, assign, and
 
 | Admin dashboard | Admin ticket queue |
 | --- | --- |
-| ![Admin dashboard with ticket counts and recent activity](docs/screenshots/dashboard.png) | ![Admin ticket queue with search, filters, and assignments](docs/screenshots/ticket-list.png) |
+| ![Admin ticket queue with search, sorting, and status, priority, category, and assignee filters](docs/screenshots/ticket-list.png) |
 
 | Admin ticket management | User ticket and discussion |
 | --- | --- |
-| ![Admin ticket detail with status, priority, and assignee controls](docs/screenshots/ticket-detail.png) | ![User ticket detail with comments and activity history](docs/screenshots/user-ticket.png) |
+| ![Open ticket in the user view with edit and delete controls, comments, and activity](docs/screenshots/user-ticket.png) |
 
 | Create a ticket | In-app notifications |
 | --- | --- |

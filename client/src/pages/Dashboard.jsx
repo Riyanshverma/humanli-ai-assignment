@@ -1,3 +1,4 @@
+import { ArrowUpRight, ChartBar, History, Plus, Ticket } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { adminApi, ticketApi } from '../api'
@@ -7,7 +8,7 @@ import { StatusBadge, PriorityBadge } from '../components/Badge'
 import { PRIORITIES, label, timeAgo } from '../utils/format'
 
 export default function Dashboard() {
-  const { user, isAdmin } = useAuth()
+  const { isAdmin } = useAuth()
   const [stats, setStats] = useState(null)
   const [recent, setRecent] = useState([])
   const [activity, setActivity] = useState([])
@@ -31,7 +32,7 @@ export default function Dashboard() {
   if (!stats) return <p className="muted">Loading...</p>
 
   const cards = [
-    { label: 'Total', value: stats.total, to: '/tickets' },
+    { label: 'Total tickets', value: stats.total, to: '/tickets' },
     { label: 'Open', value: stats.byStatus.open, to: '/tickets?status=open' },
     { label: 'In progress', value: stats.byStatus.in_progress, to: '/tickets?status=in_progress' },
     { label: 'Resolved', value: stats.byStatus.resolved, to: '/tickets?status=resolved' },
@@ -41,106 +42,109 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1>Hi, {user.name.split(' ')[0]}</h1>
-          <p className="muted">
-            {isAdmin ? 'Here is what is happening across the helpdesk.' : 'Here is an overview of your tickets.'}
-          </p>
-        </div>
+      <header className="page-header">
+        <h1>Dashboard</h1>
         {!isAdmin && (
-          <Link to="/tickets/new" className="btn btn-primary">
-            New ticket
-          </Link>
+          <Link to="/tickets/new" className="btn btn-primary"><Plus aria-hidden="true" /> New ticket</Link>
         )}
-      </div>
+      </header>
 
-      <div className="stat-grid">
+      <section className="stat-grid" aria-label="Ticket totals">
         {cards.map((card) => (
           <Link key={card.label} to={card.to} className="stat-card">
-            <span className="muted">{card.label}</span>
+            <span>{card.label}</span>
             <strong>{card.value}</strong>
+            <ArrowUpRight aria-hidden="true" />
           </Link>
         ))}
-      </div>
+      </section>
 
-      <div className="dashboard-grid">
-        <section className="card">
-          <h2>Recently updated</h2>
+      <div className={isAdmin ? 'dashboard-grid admin-dashboard' : 'dashboard-grid'}>
+        <section className="card recent-panel">
+          <div className="section-heading">
+            <h2><Ticket aria-hidden="true" /> Recently updated</h2>
+          </div>
           {recent.length === 0 ? (
-            <p className="muted">
+            <p className="muted empty">
               No tickets yet. {!isAdmin && <Link to="/tickets/new">Raise your first one.</Link>}
             </p>
           ) : (
-            <ul className="simple-list">
+            <ul className="recent-list">
               {recent.map((t) => (
                 <li key={t._id}>
-                  <Link to={`/tickets/${t._id}`}>{t.title}</Link>
-                  <span className="list-meta">
-                    <PriorityBadge priority={t.priority} />
-                    <StatusBadge status={t.status} />
-                  </span>
+                  <Link to={`/tickets/${t._id}`}>
+                    <span className="recent-title">
+                      <strong>{t.title}</strong>
+                      <small className="muted">Updated {timeAgo(t.updatedAt)}</small>
+                    </span>
+                    <span className="list-meta">
+                      <StatusBadge status={t.status} />
+                      <PriorityBadge priority={t.priority} />
+                    </span>
+                    <ArrowUpRight className="recent-arrow" aria-hidden="true" />
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section className="card">
-          <h2>By priority</h2>
-          <div className="bars">
-            {PRIORITIES.map((p) => (
-              <div key={p} className="bar-row">
-                <span>{label(p)}</span>
-                <div className="bar-track">
-                  <div
-                    className={`bar-fill priority-${p}`}
-                    style={{ width: `${(stats.byPriority[p] / maxPriority) * 100}%` }}
-                  />
+        <div className="dashboard-side">
+          <section className="card priority-panel">
+            <div className="section-heading">
+              <h2><ChartBar aria-hidden="true" /> By priority</h2>
+            </div>
+            <div className="bars">
+              {PRIORITIES.map((p) => (
+                <div key={p} className="bar-row">
+                  <span>{label(p)}</span>
+                  <div className="bar-track" aria-hidden="true">
+                    <div className="bar-fill" style={{ width: `${(stats.byPriority[p] / maxPriority) * 100}%` }} />
+                  </div>
+                  <span className="bar-value">{stats.byPriority[p]}</span>
                 </div>
-                <span className="bar-value">{stats.byPriority[p]}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+
+            {isAdmin && (
+              <dl className="mini-stats">
+                <div>
+                  <dt>Unassigned</dt>
+                  <dd>{stats.unassigned}</dd>
+                </div>
+                <div>
+                  <dt>Avg. resolution</dt>
+                  <dd>{stats.avgResolutionHours === null ? '—' : `${stats.avgResolutionHours}h`}</dd>
+                </div>
+              </dl>
+            )}
+          </section>
 
           {isAdmin && (
-            <div className="mini-stats">
-              <div>
-                <span className="muted">Unassigned</span>
-                <strong>{stats.unassigned}</strong>
+            <section className="card activity-panel">
+              <div className="section-heading">
+                <h2><History aria-hidden="true" /> Latest activity</h2>
               </div>
-              <div>
-                <span className="muted">Avg. resolution</span>
-                <strong>{stats.avgResolutionHours === null ? '-' : `${stats.avgResolutionHours}h`}</strong>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {isAdmin && (
-          <section className="card span-2">
-            <h2>Latest activity</h2>
-            {activity.length === 0 ? (
-              <p className="muted">No activity yet.</p>
-            ) : (
-              <ul className="simple-list">
-                {activity.map((a) => (
-                  <li key={a._id}>
-                    <span className="activity-item">
-                      {a.message}
+              {activity.length === 0 ? (
+                <p className="muted empty">No activity yet.</p>
+              ) : (
+                <ul className="activity-feed">
+                  {activity.map((a) => (
+                    <li key={a._id}>
+                      <small className="muted">{timeAgo(a.createdAt)}</small>
+                      <span>{a.message}</span>
                       {a.ticket ? (
                         <Link to={`/tickets/${a.ticket._id}`}>{a.ticket.title}</Link>
                       ) : (
-                        <small className="muted">ticket deleted</small>
+                        <small className="muted">Ticket deleted</small>
                       )}
-                    </span>
-                    <small className="muted">{timeAgo(a.createdAt)}</small>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
       </div>
     </div>
   )
