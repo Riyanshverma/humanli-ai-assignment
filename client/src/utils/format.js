@@ -5,6 +5,12 @@ export const CATEGORIES = ['technical', 'billing', 'account', 'feature_request',
 export const label = (value) =>
   value ? value.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()) : ''
 
+const toOption = (value) => ({ value, label: label(value) })
+
+export const STATUS_OPTIONS = STATUSES.map(toOption)
+export const PRIORITY_OPTIONS = PRIORITIES.map(toOption)
+export const CATEGORY_OPTIONS = CATEGORIES.map(toOption)
+
 export function formatDate(value) {
   return new Date(value).toLocaleString(undefined, {
     day: 'numeric',

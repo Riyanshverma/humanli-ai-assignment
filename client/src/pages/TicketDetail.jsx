@@ -6,7 +6,8 @@ import { errorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { StatusBadge, PriorityBadge } from '../components/Badge'
 import TicketForm from '../components/TicketForm'
-import { PRIORITIES, STATUSES, formatDate, label, timeAgo } from '../utils/format'
+import TicketSelect from '../components/TicketSelect'
+import { PRIORITY_OPTIONS, STATUS_OPTIONS, formatDate, label, timeAgo } from '../utils/format'
 
 export default function TicketDetail() {
   const { id } = useParams()
@@ -64,6 +65,13 @@ export default function TicketDetail() {
   const canEdit = isOwner && ticket.status === 'open'
   const canDelete = isAdmin || (isOwner && ticket.status === 'open')
   const canComment = isAdmin || ticket.status !== 'closed'
+  const assigneeOptions = [
+    { label: 'Unassigned', value: '' },
+    ...admins.map((admin) => ({
+      label: admin._id === user._id ? admin.name + ' (me)' : admin.name,
+      value: admin._id,
+    })),
+  ]
 
   const flash = (message) => {
     setNotice(message)
@@ -232,32 +240,24 @@ export default function TicketDetail() {
                 <h2><SlidersHorizontal aria-hidden="true" /> Manage ticket</h2>
               </div>
               <div className="form panel-body">
-                <label>
-                  Status
-                  <select value={ticket.status} onChange={(e) => handleManage('status', e.target.value)}>
-                    {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-                  </select>
-                </label>
-                <label>
-                  Priority
-                  <select value={ticket.priority} onChange={(e) => handleManage('priority', e.target.value)}>
-                    {PRIORITIES.map((p) => <option key={p} value={p}>{label(p)}</option>)}
-                  </select>
-                </label>
-                <label>
-                  Assignee
-                  <select
-                    value={ticket.assignedTo?._id || ''}
-                    onChange={(e) => handleManage('assignedTo', e.target.value || null)}
-                  >
-                    <option value="">Unassigned</option>
-                    {admins.map((a) => (
-                      <option key={a._id} value={a._id}>
-                        {a.name}{a._id === user._id ? ' (me)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <TicketSelect
+                  label="Status"
+                  value={ticket.status}
+                  onValueChange={(value) => handleManage('status', value)}
+                  options={STATUS_OPTIONS}
+                />
+                <TicketSelect
+                  label="Priority"
+                  value={ticket.priority}
+                  onValueChange={(value) => handleManage('priority', value)}
+                  options={PRIORITY_OPTIONS}
+                />
+                <TicketSelect
+                  label="Assignee"
+                  value={ticket.assignedTo?._id || ''}
+                  onValueChange={(value) => handleManage('assignedTo', value || null)}
+                  options={assigneeOptions}
+                />
               </div>
             </section>
           )}

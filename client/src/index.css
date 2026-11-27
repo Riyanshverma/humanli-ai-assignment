@@ -310,7 +310,7 @@ a:hover { text-decoration: underline; }
   display: grid;
   gap: 1.1rem;
 }
-.form label, .filter-options label {
+.form label {
   display: grid;
   gap: 0.4rem;
   min-width: 0;
@@ -329,7 +329,7 @@ a:hover { text-decoration: underline; }
   gap: 0.65rem;
 }
 
-input, select, textarea {
+input, textarea, .select-trigger {
   display: block;
   min-height: 2.65rem;
   width: 100%;
@@ -344,7 +344,59 @@ input, select, textarea {
   font-weight: 400;
 }
 
-select { padding-right: 0.4rem; }
+.select-field { display: grid; gap: 0.4rem; min-width: 0; }
+.select-label { font-size: 0.84rem; font-weight: 600; }
+
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.select-trigger:hover,
+.select-trigger[data-popup-open] { border-color: var(--ink); }
+
+.select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-chevron { flex: 0 0 1rem; width: 1rem; height: 1rem; color: var(--muted); }
+.select-trigger[data-popup-open] .select-chevron { transform: rotate(180deg); }
+
+.select-positioner {
+  z-index: 5;
+  width: max-content;
+  min-width: var(--anchor-width);
+  max-width: var(--available-width);
+}
+
+.select-popup {
+  max-height: min(18rem, var(--available-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control);
+  box-shadow: 0 0.35rem 0.9rem #0002;
+}
+
+.select-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.select-option[data-highlighted] { background: var(--hover); }
+.select-option[data-selected] { font-weight: 650; }
+.select-indicator { display: grid; place-items: center; }
+.select-indicator svg { width: 0.95rem; height: 0.95rem; }
 ::placeholder {
   color: var(--muted);
   opacity: 1;
@@ -665,8 +717,8 @@ textarea { resize: vertical; }
   align-items: end;
   gap: 0.65rem;
 }
-.filter-options label { width: min(100%, 9.5rem); }
-.filter-options select { min-height: 2.4rem; }
+.filter-options .select-field { width: min(100%, 9.5rem); }
+.filter-options .select-trigger { min-height: 2.4rem; }
 .filter-options .btn { min-height: 2.4rem; }
 
 .table-card { overflow: auto; }
@@ -1007,14 +1059,14 @@ textarea { resize: vertical; }
   .workspace-bar .user-name { max-width: 4.125rem; }
   .logout-button span { display: none; }
   .filter-main {
-    grid-template-columns: minmax(0, 1fr) minmax(6.7rem, 0.55fr);
+    grid-template-columns: minmax(0, 1fr) minmax(8.75rem, 0.55fr);
     gap: 0.55rem;
   }
-  .filter-options label {
+  .filter-options .select-field {
     flex: 1 1 calc(50% - 0.65rem);
     max-width: calc(50% - 0.325rem);
   }
-  .form input, .form select, .form textarea, .search-field input, .comment-form textarea { font-size: 1rem; }
+  .form input, .select-trigger, .form textarea, .search-field input, .comment-form textarea { font-size: 1rem; }
   .table, .table tbody { display: block; }
   .table thead {
     position: absolute;
@@ -1059,6 +1111,7 @@ textarea { resize: vertical; }
 }
 
 @media (max-width: 375px) {
+  .filter-main { grid-template-columns: minmax(0, 1fr); }
   .workspace-bar .user-chip .role-tag { display: none; }
   .nav a {
     gap: 0.4rem;

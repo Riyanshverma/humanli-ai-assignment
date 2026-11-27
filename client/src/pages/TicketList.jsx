@@ -6,7 +6,8 @@ import { errorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { StatusBadge, PriorityBadge } from '../components/Badge'
 import Pagination from '../components/Pagination'
-import { CATEGORIES, PRIORITIES, STATUSES, label, timeAgo } from '../utils/format'
+import TicketSelect from '../components/TicketSelect'
+import { CATEGORY_OPTIONS, PRIORITY_OPTIONS, STATUS_OPTIONS, label, timeAgo } from '../utils/format'
 
 const SORT_OPTIONS = [
   { value: '-createdAt', label: 'Newest first' },
@@ -14,6 +15,15 @@ const SORT_OPTIONS = [
   { value: '-updatedAt', label: 'Recently updated' },
   { value: '-priority', label: 'Highest priority' },
   { value: 'priority', label: 'Lowest priority' },
+]
+
+const STATUS_FILTERS = [{ label: 'Any status', value: '' }, ...STATUS_OPTIONS]
+const PRIORITY_FILTERS = [{ label: 'Any priority', value: '' }, ...PRIORITY_OPTIONS]
+const CATEGORY_FILTERS = [{ label: 'Any category', value: '' }, ...CATEGORY_OPTIONS]
+const ASSIGNEE_FILTERS = [
+  { label: 'Anyone', value: '' },
+  { label: 'Assigned to me', value: 'me' },
+  { label: 'Unassigned', value: 'none' },
 ]
 
 const FILTER_KEYS = ['status', 'priority', 'category', 'assignedTo', 'search', 'sort', 'page']
@@ -107,41 +117,40 @@ export default function TicketList() {
               onChange={(e) => setSearchText(e.target.value)}
             />
           </div>
-          <select aria-label="Sort tickets" value={params.sort || '-createdAt'} onChange={(e) => setFilter('sort', e.target.value)}>
-            {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          <TicketSelect
+            label="Sort tickets"
+            hideLabel
+            value={params.sort || '-createdAt'}
+            onValueChange={(value) => setFilter('sort', value)}
+            options={SORT_OPTIONS}
+          />
         </div>
         <div className="filter-options">
-          <label>
-            Status
-            <select aria-label="Status" value={params.status || ''} onChange={(e) => setFilter('status', e.target.value)}>
-              <option value="">Any status</option>
-              {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-            </select>
-          </label>
-          <label>
-            Priority
-            <select aria-label="Priority" value={params.priority || ''} onChange={(e) => setFilter('priority', e.target.value)}>
-              <option value="">Any priority</option>
-              {PRIORITIES.map((p) => <option key={p} value={p}>{label(p)}</option>)}
-            </select>
-          </label>
-          <label>
-            Category
-            <select aria-label="Category" value={params.category || ''} onChange={(e) => setFilter('category', e.target.value)}>
-              <option value="">Any category</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{label(c)}</option>)}
-            </select>
-          </label>
+          <TicketSelect
+            label="Status"
+            value={params.status || ''}
+            onValueChange={(value) => setFilter('status', value)}
+            options={STATUS_FILTERS}
+          />
+          <TicketSelect
+            label="Priority"
+            value={params.priority || ''}
+            onValueChange={(value) => setFilter('priority', value)}
+            options={PRIORITY_FILTERS}
+          />
+          <TicketSelect
+            label="Category"
+            value={params.category || ''}
+            onValueChange={(value) => setFilter('category', value)}
+            options={CATEGORY_FILTERS}
+          />
           {isAdmin && (
-            <label>
-              Assignee
-              <select aria-label="Assignee" value={params.assignedTo || ''} onChange={(e) => setFilter('assignedTo', e.target.value)}>
-                <option value="">Anyone</option>
-                <option value="me">Assigned to me</option>
-                <option value="none">Unassigned</option>
-              </select>
-            </label>
+            <TicketSelect
+              label="Assignee"
+              value={params.assignedTo || ''}
+              onValueChange={(value) => setFilter('assignedTo', value)}
+              options={ASSIGNEE_FILTERS}
+            />
           )}
           {hasFilters && (
             <button

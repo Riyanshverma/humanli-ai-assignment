@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CATEGORIES, PRIORITIES, label } from '../utils/format'
+import { CATEGORY_OPTIONS, PRIORITY_OPTIONS } from '../utils/format'
+import TicketSelect from './TicketSelect'
 
 const empty = { title: '', description: '', category: 'technical', priority: 'medium' }
 
@@ -57,27 +58,18 @@ export default function TicketForm({ initial = empty, submitLabel = 'Submit', on
       </label>
 
       <div className="form-row">
-        <label>
-          Category
-          <select value={form.category} onChange={update('category')}>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {label(c)}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          Priority
-          <select value={form.priority} onChange={update('priority')}>
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {label(p)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <TicketSelect
+          label="Category"
+          value={form.category}
+          onValueChange={(category) => setForm((current) => ({ ...current, category }))}
+          options={CATEGORY_OPTIONS}
+        />
+        <TicketSelect
+          label="Priority"
+          value={form.priority}
+          onValueChange={(priority) => setForm((current) => ({ ...current, priority }))}
+          options={PRIORITY_OPTIONS}
+        />
       </div>
 
       <div className="form-actions">
