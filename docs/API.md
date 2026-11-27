@@ -1,239 +1,118 @@
-# API Reference
+# API reference
 
-Base URL: `http://localhost:3000/api/v1` (or your deployed URL + `/api/v1`).
+Base URL for local development is `http://localhost:3000/api/v1`. Use the same `/api/v1` path on the deployed API origin.
 
-All endpoints except register, login and health need a JWT in the header:
+Send `Content-Type: application/json` for requests with a JSON body. Protected routes require `Authorization: Bearer <token>`. Ticket, comment, notification, and user IDs are UUID strings returned as `_id`. Activity IDs are sequence-backed strings.
 
-```
-Authorization: Bearer <token>
-```
+Most successful requests return `{ "success": true, "data": ... }`. The ticket list adds `pagination`, and the notification list adds `unread`. Ticket deletion returns `204` with no body. Health has its own response format.
 
-A Postman collection with every request is in [`helpdesk.postman_collection.json`](./helpdesk.postman_collection.json).
-Import it, set the local `adminEmail` and `adminPassword` collection variables using the seeded admin credentials in the [README](../README.md#run-locally), then run **Register user** and **Login admin** to save the tokens.
+## Endpoint overview
 
-## Response format
+| Method | Path | Access | Success |
+| --- | --- | --- | --- |
+| GET | `/health` | Public | `200` and database readiness |
+| POST | `/auth/register` | Public | `201` with user and token |
+| POST | `/auth/login` | Public | `200` with user and token |
+| GET | `/auth/me` | Signed in | `200` with current account |
+| GET | `/tickets` | Own tickets or admin | `200` with list and pagination |
+| POST | `/tickets` | Signed in | `201` with the new ticket |
+| GET | `/tickets/stats` | Own stats or admin | `200` with statistics |
+| GET | `/tickets/:id` | Owner or admin | `200` with ticket |
+| PATCH | `/tickets/:id` | Owner of open ticket | `200` with edited ticket |
+| PATCH | `/tickets/:id/manage` | Admin | `200` with updated ticket |
+| DELETE | `/tickets/:id` | Owner of open ticket or admin | `204` |
+| GET | `/tickets/:id/comments` | Owner or admin | `200` with comments |
+| POST | `/tickets/:id/comments` | Owner unless closed, or admin | `201` with comment |
+| GET | `/tickets/:id/activity` | Owner or admin | `200` with timeline |
+| GET | `/notifications` | Signed in, own notifications | `200` with list and unread count |
+| PATCH | `/notifications/:id/read` | Notification recipient | `200` with marked notification |
+| PATCH | `/notifications/read-all` | Signed in, own notifications | `200` with updated count |
+| GET | `/admin/users` | Admin | `200` with users |
+| GET | `/admin/activity` | Admin | `200` with recent activity |
 
-Successful responses:
+## Authentication
 
-```json
-{ "success": true, "data": { ... } }
-```
+Register with `name` (2–80 characters), `email`, and `password` (8–72 characters with at least one letter and one digit). The server assigns role `user`. Emails are case-insensitive and unique. Log in with `email` and `password`. Both endpoints return `data.user` and `data.token`. The default token lifetime is one day.
 
-The ticket list endpoint includes `pagination`:
+Example using a seeded account:
 
-```json
-{
-  "success": true,
-  "data": [ ... ],
-  "pagination": { "page": 1, "limit": 10, "total": 23, "totalPages": 3 }
-}
-```
-
-Errors:
-
-```json
-{
-  "success": false,
-  "message": "Validation failed",
-  "details": [{ "field": "title", "message": "Title must be at least 5 characters" }]
-}
-```
-
-| Status | When |
-| ------ | ---- |
-| 400 | Validation error, malformed id, invalid JSON |
-| 401 | Missing / invalid / expired token, wrong login |
-| 403 | Logged in but the role is not allowed (e.g. user calling an admin route) |
-| 404 | Not found, **or** a user asking for a ticket that isn't theirs |
-| 409 | Duplicate email, or an action not allowed in the ticket's current state |
-| 429 | Too many login/register attempts |
-| 500 | Unexpected server error |
-| 503 | The health endpoint could not reach the database |
-
-## Auth
-
-### POST /auth/register
-
-```json
-{ "name": "Rahul Verma", "email": "rahul@example.com", "password": "Rahul1234" }
+```sh
+curl -sS http://localhost:3000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"user.01@gmail.com","password":"Demouser.01"}'
 ```
 
-Password needs 8–72 characters with at least one letter and one number.
-Always creates a `user`. Any `role` field in the body is ignored.
-
-Returns `201` with `{ user, token }`.
-
-### POST /auth/login
-
-```json
-{ "email": "rahul@example.com", "password": "Rahul1234" }
-```
-
-Returns `{ user, token }`. The token expires after `JWT_EXPIRES_IN` (1 day by default).
-
-### GET /auth/me
-
-Returns the logged in user.
+`GET /auth/me` returns the current account for the supplied token. Protected routes check the current database role.
 
 ## Tickets
 
-Ticket IDs are UUIDs and appear as `_id` strings. Ticket fields:
+### Create, edit, and manage
 
-| Field | Type | Notes |
-| ----- | ---- | ----- |
-| title | string | 5-150 chars, required |
-| description | string | 10-5000 chars, required |
-| category | enum | `technical`, `billing`, `account`, `feature_request`, `other` (default) |
-| priority | enum | `low`, `medium` (default), `high`, `urgent` |
-| status | enum | `open` (default), `in_progress`, `resolved`, `closed` - admins only |
-| assignedTo | user object or null | Admin assigned to the ticket. To change it on the manage endpoint, send the admin UUID or `null`. |
-| createdBy | user object or null | Set from the authenticated account when created. |
-| resolvedAt | date | set automatically when status becomes `resolved` |
-| commentCount | number | maintained by the server |
-
-### POST /tickets
-
-Any logged in user.
+Example body for `POST /tickets`:
 
 ```json
 {
   "title": "Unable to download invoice",
-  "description": "Clicking the download button on the billing page does nothing.",
+  "description": "The invoice download button does not respond.",
   "category": "billing",
   "priority": "high"
 }
 ```
 
-Returns `201` with the ticket. Fires `ticket.created`.
+- `title` is 5–150 characters and `description` is 10–5,000 characters. Both are required on creation.
+- `category` is `technical`, `billing`, `account`, `feature_request`, or `other` (default).
+- `priority` is `low`, `medium` (default), `high`, or `urgent`.
+- The API sets the owner, starts the ticket at `open`, and tracks `commentCount`. Ticket responses include the owner and assignee as user summaries when those relations exist.
 
-### GET /tickets
+An owner can send any of the four create fields in `PATCH /tickets/:id` while the ticket is open. Send at least one of those fields.
 
-Users get their own tickets, admins get everyone's.
+Admins use `PATCH /tickets/:id/manage` with at least one of `status`, `priority`, or `assignedTo`. Status is `open`, `in_progress`, `resolved`, or `closed`. Set `assignedTo` to an admin UUID or `null` to unassign. Resolving sets `resolvedAt`. Reopening clears it.
 
-| Query param | Example | Notes |
-| ----------- | ------- | ----- |
-| page | `1` | default 1 |
-| limit | `10` | default 10, max 100 |
-| status | `open` | |
-| priority | `high` | |
-| category | `billing` | |
-| search | `invoice` | case-insensitive match on title and description |
-| sort | `-priority` | `createdAt`, `updatedAt`, `priority`, `title`. Prefix `-` for descending. Default `-createdAt` |
-| assignedTo | `me`, `none` or a user id | admin only |
-| createdBy | user id | admin only |
+Deleting a ticket removes its comments and notifications. Its activity remains available in the admin feed.
 
-Example: `GET /tickets?status=open&priority=urgent&sort=-createdAt&page=2`
+### List and statistics
 
-### GET /tickets/stats
+| Ticket list query | Behavior |
+| --- | --- |
+| `page` | Integer from 1, default 1 |
+| `limit` | Integer from 1 to 100, default 10 |
+| `status`, `priority`, `category` | Filter by the values above |
+| `search` | Case-insensitive literal match in title or description, up to 100 characters |
+| `sort` | `createdAt`, `updatedAt`, `priority`, or `title`. Prefix with `-` for descending. Default is `-createdAt`. |
+| `assignedTo` | Admin filter for an admin UUID, `me`, or `none` |
+| `createdBy` | Admin filter for a creator's UUID |
 
-Counts for the dashboard. Users get stats for their own tickets, admins for all tickets.
+The list response contains `pagination.page`, `pagination.limit`, `pagination.total`, and `pagination.totalPages`. The stats endpoint returns `total`, `byStatus`, `byPriority`, `byCategory`, `unassigned` for open or in-progress unassigned tickets, and `avgResolutionHours` (`null` when no ticket has a resolution timestamp).
 
-```json
-{
-  "total": 12,
-  "byStatus": { "open": 5, "in_progress": 3, "resolved": 3, "closed": 1 },
-  "byPriority": { "low": 2, "medium": 6, "high": 3, "urgent": 1 },
-  "byCategory": { "technical": 6, "billing": 4, "other": 2 },
-  "unassigned": 4,
-  "avgResolutionHours": 6.5
-}
-```
+## Comments and activity
 
-### GET /tickets/:id
+Send `{ "body": "Any update on this?" }` to create a comment. The trimmed body must contain 1–2,000 characters. Owners can reply to their own tickets unless closed. Admins can reply on any ticket. Comments are listed oldest first and include an author summary when available.
 
-Owner or admin. Others get `404`.
-
-### PATCH /tickets/:id
-
-Owner only, and only while the ticket is still `open`. Accepts any of
-`title`, `description`, `category`, `priority`. Fires `ticket.updated` with the changed fields.
-
-Returns `409` once an admin has moved the ticket out of `open`. The idea is that support
-shouldn't have the problem description change while they are working on it; the user can add a
-comment instead.
-
-### PATCH /tickets/:id/manage
-
-Admin only.
-
-```json
-{ "status": "resolved", "priority": "high", "assignedTo": "7015d01b-b4ae-4181-86cc-96654890e3fa" }
-```
-
-All fields optional, at least one required. `assignedTo` must be an admin's id, or `null` to unassign.
-
-Events fired depending on what changed:
-
-- status changed -> `ticket.status_changed` (+ `ticket.resolved` if the new status is `resolved`)
-- assignee changed -> `ticket.assigned`
-- priority changed -> `ticket.updated`
-
-### DELETE /tickets/:id
-
-- Owner: only while `open`.
-- Admin: any ticket.
-
-Deletes the ticket's comments and notifications too. The activity log entries are kept,
-plus a `ticket.deleted` entry. Returns `204`.
-
-## Comments
-
-### GET /tickets/:id/comments
-
-Owner or admin. Oldest first, with `author: { name, role }`.
-
-### POST /tickets/:id/comments
-
-```json
-{ "body": "Any update on this?" }
-```
-
-Owner or any admin. Owners can't comment once the ticket is `closed` (`409`); admins can.
-Fires `comment.added`.
-
-## Activity log
-
-### GET /tickets/:id/activity
-
-Owner or admin. Every event for the ticket in order:
-
-```json
-[
-  { "action": "ticket.created", "message": "Rahul Verma created the ticket", "actor": { "name": "Rahul Verma", "role": "user" }, "createdAt": "..." },
-  { "action": "ticket.status_changed", "message": "Admin changed status from open to in progress", "meta": { "from": "open", "to": "in_progress" }, "createdAt": "..." }
-]
-```
-
-### GET /admin/activity?limit=20
-
-Admin only. Latest activity across all tickets.
+The per-ticket activity endpoint returns events oldest first. Actions include `ticket.created`, `ticket.updated`, `ticket.assigned`, `ticket.status_changed`, `ticket.resolved`, `ticket.deleted`, and `comment.added`. Each entry contains the actor when available, action, message, metadata, and timestamp. The admin feed orders recent activity newest first and includes a ticket summary when the ticket still exists.
 
 ## Notifications
 
-### GET /notifications
+`GET /notifications` returns the latest 20 matching items and an `unread` count for all unread notifications belonging to the caller. Set `?unread=true` to return only unread items. List entries include a ticket summary.
 
-The current user's latest 20 notifications plus the unread count. Add `?unread=true` for unread only.
+`PATCH /notifications/:id/read` marks one owned notification as read and returns it with its ticket UUID. `PATCH /notifications/read-all` returns `{ "success": true, "data": { "updated": 3 } }`, where `updated` is the number of rows changed.
 
-```json
-{ "success": true, "data": [ { "_id": "...", "type": "ticket.resolved", "message": "Your ticket \"...\" has been resolved", "read": false, "ticket": { "_id": "...", "title": "...", "status": "resolved" } } ], "unread": 1 }
-```
+## Admin and health
 
-### PATCH /notifications/:id/read
+`GET /admin/users` returns users sorted by name. Use `?role=admin` or `?role=user` to filter. `GET /admin/activity` defaults to 20 rows and caps `limit` at 100.
 
-Marks one as read. You can only mark your own (`404` otherwise).
+`GET /health` returns `{ "status": "ok", "uptime": 123.4 }` when the database responds. A failed database probe returns `503` with `status: "error"`.
 
-### PATCH /notifications/read-all
+## Errors
 
-Marks all unread notifications for the current user as read and returns `{ "success": true, "data": { "updated": 3 } }`.
+Errors usually contain `success: false` and `message`. Validation errors can include `details` with field names and messages.
 
-## Admin
-
-### GET /admin/users?role=admin
-
-Lists users (optionally filtered by role). Used for the assignee dropdown.
-
-## Health
-
-### GET /health
-
-Public readiness check. Returns HTTP `200` with `{ "status": "ok", "uptime": 123.4 }` when the database responds. Returns HTTP `503` with `status: "error"` when the database probe fails.
+| Status | When |
+| --- | --- |
+| `400` | Invalid JSON, invalid UUID, invalid fields or filters, or assignee is not an admin |
+| `401` | Missing, invalid, or expired token, or incorrect credentials |
+| `403` | Role or ownership does not allow the action |
+| `404` | Resource does not exist, or the caller is a regular user accessing someone else’s ticket or another recipient’s notification |
+| `409` | Duplicate email, or the ticket status prevents the requested change |
+| `429` | Registration or login rate limit exceeded |
+| `500` | Unexpected server error |
+| `503` | Database health check failed |

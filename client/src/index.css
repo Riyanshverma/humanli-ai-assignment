@@ -373,6 +373,47 @@ textarea:focus {
   margin: 1.25rem 0 0 !important;
 }
 
+.demo-credentials {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.demo-credentials h2 {
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+}
+
+.demo-credentials table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.demo-credentials th,
+.demo-credentials td {
+  padding: 0.3rem 0.45rem 0.3rem 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.demo-credentials thead th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.demo-credentials th:last-child,
+.demo-credentials td:last-child {
+  padding-right: 0;
+}
+
+@media (max-width: 430px) {
+  .auth-card {
+    padding: 1.25rem;
+  }
+}
+
 /* badges */
 .badge {
   display: inline-block;

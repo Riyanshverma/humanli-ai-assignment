@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: helpdesk
+      POSTGRES_PASSWORD: helpdesk
+      POSTGRES_DB: helpdesk
+    ports:
+      - "127.0.0.1:${HELPDESK_DB_PORT:-5433}:5432"
+    volumes:
+      - helpdesk-data:/var/lib/postgresql
+    healthcheck: &postgres-health
+      test:
+        - CMD-SHELL
+        - 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  postgres-test:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: helpdesk_test
+      POSTGRES_PASSWORD: helpdesk_test
+      POSTGRES_DB: helpdesk_test
+    ports:
+      - "127.0.0.1:${HELPDESK_TEST_DB_PORT:-5434}:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck: *postgres-health
+
+  server:
+    build: ./server
+    command: ["sh", "-c", "npm run migrate && exec npm start"]
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://helpdesk:helpdesk@postgres:5432/helpdesk
+      TEST_DATABASE_URL: postgresql://helpdesk_test:helpdesk_test@postgres-test:5432/helpdesk_test
+      JWT_SECRET: local-docker-helpdesk-secret
+      CLIENT_URL: http://localhost:${HELPDESK_WEB_PORT:-5173},http://127.0.0.1:${HELPDESK_WEB_PORT:-5173}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${HELPDESK_API_PORT:-3000}:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/v1/health').then(res => process.exit(res.ok ? 0 : 1), () => process.exit(1))"
+      interval: 2s
+      timeout: 4s
+      retries: 30
+
+  client:
+    build: ./client
+    environment:
+      VITE_API_URL: http://localhost:${HELPDESK_API_PORT:-3000}/api/v1
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${HELPDESK_WEB_PORT:-5173}:5173"
+
+volumes:
+  helpdesk-data:

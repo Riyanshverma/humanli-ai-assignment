@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { errorMessage } from '../api/client'
+import DemoCredentials from '../components/DemoCredentials'
 
 export default function Login() {
   const { user, login } = useAuth()
@@ -58,6 +59,8 @@ export default function Login() {
             {submitting ? 'Logging in...' : 'Log in'}
           </button>
         </form>
+
+        <DemoCredentials />
 
         <p className="auth-switch">
           No account yet? <Link to="/register">Create one</Link>
