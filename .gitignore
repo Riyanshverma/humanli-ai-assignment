@@ -1,0 +1,22 @@
+node_modules/
+.env
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Local tools and generated files
+.agents/
+dist-ssr/
+logs/
+*.local
+.env.*
+!.env.example
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+client/.vscode/*
+!client/.vscode/extensions.json
