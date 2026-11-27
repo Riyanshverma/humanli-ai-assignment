@@ -2,7 +2,7 @@
 
 A support ticket system where users report issues and admins manage, assign, and resolve them.
 
-[API reference](docs/API.md) · [Database design](docs/DATABASE.md) · [Testing guide](docs/TESTS.md) · **Live demo** · _Add the deployment URL._
+[API reference](docs/API.md) · [Database design](docs/DATABASE.md) · [Testing guide](docs/TESTS.md) · [Live demo](https://humanli-ai-assignment.vercel.app)
 
 ## Features
 
